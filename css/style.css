@@ -1592,3 +1592,6 @@ body.bg-dots {
 }
 .bg-option-name { font-size: 10px; color: var(--muted); text-align: center; }
 .bg-option.active .bg-option-name { color: var(--text); font-weight: 600; }
+
+.rc-empty { border-style: dashed; }
+.rc-empty-text { color: var(--muted); font-size: 12px; line-height: 1.7; }

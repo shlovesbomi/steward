@@ -68,7 +68,18 @@ export function renderRecurringCheck() {
     if (!state.currentPlanner || !checkYM) { el.innerHTML = ''; return; }
 
     checkList = rulesForMonth(checkYM);
-    if (!checkList.length) { el.innerHTML = ''; return; }
+    if (!checkList.length) {
+        // Say so rather than rendering nothing, so the feature is findable
+        el.innerHTML = `
+            <div class="rc-box rc-empty">
+                <div class="rc-header"><span class="rc-title">🔁 정기 결제</span></div>
+                <div class="rc-empty-text">
+                    이달에 등록된 정기 결제가 없습니다<br>
+                    내역 추가에서 '매월 반복'을 체크하면 여기에 올라와요
+                </div>
+            </div>`;
+        return;
+    }
 
     const rows = checkList.map((r, i) => {
         const tx     = paidTx(r, checkYM);
