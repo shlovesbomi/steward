@@ -22,6 +22,12 @@ export function todayYM() {
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
 }
 
+// Local date (not toISOString, which shifts to UTC and can slip a day)
+export function todayDate() {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+
 export function shiftMonth(ym, delta) {
     const [y, m] = ym.split('-').map(Number);
     const d = new Date(y, m - 1 + delta, 1);

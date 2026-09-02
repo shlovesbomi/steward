@@ -74,6 +74,8 @@ window.switchPlanner = (plannerId) => {
     } else if (window.refreshAll) {
         window.refreshAll();
     }
+    // Each planner keeps its own recurring rules
+    if (window.applyRecurring) window.applyRecurring();
 };
 
 window.openNewPlannerModal = () => {

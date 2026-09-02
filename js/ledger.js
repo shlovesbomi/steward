@@ -137,7 +137,7 @@ function renderRowView(container, txList) {
             return `
             <div class="tx-item">
                 <div class="tx-info">
-                    <span class="tx-cat">${t.category}</span>
+                    <span class="tx-cat">${t.recurringId ? '<span class="tx-repeat-badge" title="정기 결제">🔁</span>' : ''}${t.category}</span>
                     <span class="tx-desc-text">${t.description || ''}</span>
                     ${tagsHtml}
                 </div>

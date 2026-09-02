@@ -112,6 +112,7 @@
                         <option value="income">수입만</option>
                         <option value="expense">지출만</option>
                     </select>
+                    <button class="data-io-btn" onclick="openRecurringModal()">🔁 정기</button>
                     <button class="data-io-btn" onclick="openDataModal()">⇅ 데이터</button>
                 </div>
                 <div id="tag-filter-row" class="tag-filter-row"></div>
@@ -299,7 +300,7 @@
             </div>
             <div class="form-row">
                 <label class="form-label">날짜</label>
-                <input class="form-input" id="tx-date" type="date">
+                <input class="form-input" id="tx-date" type="date" onchange="if(window.updateRepeatHint) window.updateRepeatHint()">
             </div>
             <div class="form-row">
                 <label class="form-label">금액</label>
@@ -323,6 +324,13 @@
                 <label class="form-label">태그</label>
                 <div class="modal-tag-select" id="modal-tag-select"></div>
             </div>
+            <div class="form-row" id="repeat-row">
+                <label class="repeat-toggle">
+                    <input type="checkbox" id="tx-repeat">
+                    <span class="repeat-label">🔁 매월 반복</span>
+                </label>
+                <div class="repeat-hint" id="repeat-hint"></div>
+            </div>
             <button class="btn-submit" onclick="addTransaction()">기록하기</button>
         </div>
     </div>
@@ -340,6 +348,18 @@
                 <button class="btn-submit tag-create-btn" onclick="createTag()">추가</button>
             </div>
             <div id="tag-manage-list"></div>
+        </div>
+    </div>
+
+    <!-- ── RECURRING PAYMENT MODAL ── -->
+    <div class="modal-overlay" id="recurring-modal" onclick="if(event.target===this)closeModal('recurring-modal')">
+        <div class="modal-box">
+            <div class="modal-header">
+                <div class="modal-title">정기 결제</div>
+                <button class="modal-close" onclick="closeModal('recurring-modal')">✕</button>
+            </div>
+            <div class="recurring-desc">매월 같은 날 자동으로 기록됩니다. 앱을 열 때 밀린 달까지 함께 기록돼요.</div>
+            <div id="recurring-list"></div>
         </div>
     </div>
 

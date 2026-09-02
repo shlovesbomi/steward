@@ -489,6 +489,41 @@ body {
   text-align: center; padding: 16px 0;
 }
 
+/* RECURRING PAYMENTS */
+.recurring-desc {
+  color: var(--muted); font-size: 12px; line-height: 1.6;
+  margin-bottom: 12px;
+}
+.recurring-row {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 4px; border-bottom: 1px solid var(--border);
+}
+.recurring-row:last-child { border-bottom: none; }
+.recurring-row.off { opacity: 0.45; }
+.recurring-main { flex: 1; min-width: 0; }
+.recurring-title {
+  display: flex; align-items: baseline; gap: 6px;
+  font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.recurring-day { color: var(--accent2); font-weight: 700; font-size: 12px; flex-shrink: 0; }
+.recurring-cat { overflow: hidden; text-overflow: ellipsis; }
+.recurring-sub { color: var(--muted); font-size: 11px; margin-top: 3px; }
+.recurring-amount { font-size: 13px; font-weight: 700; white-space: nowrap; }
+.recurring-amount.income  { color: #60a5fa; }
+.recurring-amount.expense { color: #f87171; }
+
+.tx-repeat-badge { font-size: 10px; margin-right: 4px; opacity: 0.8; }
+
+.repeat-toggle {
+  display: flex; align-items: center; gap: 8px; cursor: pointer;
+  background: var(--surface2); border: 1.5px solid var(--border);
+  border-radius: 8px; padding: 10px 14px;
+}
+.repeat-toggle input[type="checkbox"] { accent-color: var(--accent); width: 15px; height: 15px; }
+.repeat-toggle:has(input:checked) { border-color: var(--accent); }
+.repeat-label { font-size: 13px; font-weight: 600; }
+.repeat-hint { color: var(--muted); font-size: 11px; margin-top: 6px; padding-left: 2px; }
+
 /* CATEGORY BLOCK VIEW */
 .cat-grid {
   display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;

@@ -1,6 +1,7 @@
 import { db } from './firebase.js';
 import { state } from './state.js';
 import { parseAmount, showToast } from './utils.js';
+import { newRuleId, addRecurringRule } from './recurring.js';
 import {
     collection, addDoc, deleteDoc, updateDoc, doc, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -52,6 +53,7 @@ export async function addTransaction() {
     const desc   = descEl.value.trim();
     const date   = dateEl.value;
     const tags   = window.getModalTags ? window.getModalTags() : [];
+    const repeat = document.getElementById('tx-repeat')?.checked;
 
     if (!type)              { showToast('수입/지출을 선택해주세요', 'warn'); return; }
     if (!amount || amount <= 0) { showToast('금액을 정확히 입력해주세요', 'warn'); return; }
@@ -60,6 +62,10 @@ export async function addTransaction() {
     if (!state.currentPlanner) { showToast('플래너를 먼저 선택해주세요', 'warn'); return; }
 
     try {
+        // A repeating record is this month's log plus a rule that books the
+        // following months on the same day (see recurring.js)
+        const ruleId = repeat ? newRuleId() : null;
+
         const txData = {
             profileId: state.currentProfile.id,
             plannerId: state.currentPlanner.id,
@@ -67,12 +73,27 @@ export async function addTransaction() {
             createdAt: serverTimestamp()
         };
         if (type === 'expense' && subCat) txData.subCategory = subCat;
+        if (ruleId) txData.recurringId = ruleId;
 
         await addDoc(collection(db, 'transactions'), txData);
+
+        if (ruleId) {
+            const ym = date.slice(0, 7);
+            await addRecurringRule({
+                id: ruleId,
+                type, amount, category: cat, subCategory: subCat,
+                description: desc, tags,
+                day:     Number(date.slice(8, 10)),
+                startYM: ym,
+                lastYM:  ym,   // this month is already logged above
+                active:  true
+            });
+        }
+
         amountEl.value = '';
         descEl.value   = '';
         if (subCatEl) subCatEl.value = '';
-        showToast('기록 완료! ✓');
+        showToast(ruleId ? '기록 완료! 매월 반복으로 등록되었습니다 🔁' : '기록 완료! ✓');
         if (window.closeModal) window.closeModal('add-modal');
     } catch (error) {
         console.error('내역 추가 에러:', error);

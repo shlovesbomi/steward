@@ -9,6 +9,7 @@ import './profile.js';
 import './record.js';
 import './tags.js';
 import './dataio.js';
+import { applyRecurring } from './recurring.js';
 import { renderLedger } from './ledger.js';
 import { renderBudget } from './budget.js';
 import { renderDashboard } from './dashboard.js';
@@ -79,6 +80,9 @@ window.initAppData = async () => {
     await ensureDefaultPlanner(pid);
 
     subscribeToPlanner(pid, state.currentPlanner);
+
+    // Book any monthly repeats that came due while the app was closed
+    applyRecurring();
 
     _unsubBudgets = onSnapshot(
         query(collection(db, 'budgets'), where('profileId', '==', pid)),
