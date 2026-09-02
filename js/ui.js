@@ -57,10 +57,6 @@ window.openAddModal = () => {
     document.getElementById('tx-amount').value = '';
     document.getElementById('tx-desc').value   = '';
     document.getElementById('tx-date').value   = todayDate();
-    // Repeat is only offered on new records
-    document.getElementById('repeat-row').style.display = '';
-    document.getElementById('tx-repeat').checked = false;
-    window.updateRepeatHint();
     // Pre-select the tags currently active in the ledger filter
     modalTags = [...filters.ledger.tags];
     window.renderModalTagSelect();
@@ -77,8 +73,6 @@ window.openEditModal = (tx) => {
     submitBtn.onclick = () => window.updateTransaction(tx.id);
 
     document.getElementById('add-modal').classList.add('open');
-    document.getElementById('repeat-row').style.display = 'none';
-    document.getElementById('tx-repeat').checked = false;
 
     window.setTxType(tx.type);
     if (window.updateCatOptions) window.updateCatOptions(tx.type);
@@ -94,17 +88,6 @@ window.openEditModal = (tx) => {
     document.getElementById('tx-date').value   = tx.date;
     modalTags = [...(tx.tags || [])];
     window.renderModalTagSelect();
-};
-
-// Keeps the repeat label in step with the date field (it drives the day-of-month)
-window.updateRepeatHint = () => {
-    const hint = document.getElementById('repeat-hint');
-    if (!hint) return;
-    const date = document.getElementById('tx-date').value;
-    const day  = date ? Number(date.slice(8, 10)) : 0;
-    hint.textContent = day
-        ? `매월 ${day}일 항목으로 예산 탭 체크리스트에 올라와요`
-        : '날짜를 선택하면 그 날짜로 매월 반복돼요';
 };
 
 window.setTxType = (type) => {

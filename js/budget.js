@@ -3,7 +3,7 @@ import { state, filters, txInPlanner } from './state.js';
 import { fmt, parseAmount, showToast, todayYM, shiftMonth, ymToDisplay } from './utils.js';
 import { EXPENSE_CATEGORIES, getCatColor } from './constants.js';
 import { buildDonutSlices, buildDonutSVGCircles } from './charts.js';
-import { renderRecurringCheck } from './recurring.js';
+import { renderRecurringCheck, dayLabel, LAST_DAY } from './recurring.js';
 import {
     doc, setDoc, updateDoc, deleteField, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -117,6 +117,7 @@ export function renderBudget() {
         const budgetData    = state.budgets[key] || {};
         const budAmt        = budgetData.amount || 0;
         const subCategories = budgetData.subCategories || {};
+        const subRecurring  = budgetData.subRecurring  || {};
         const subCatKeys    = Object.keys(subCategories);
         const hasSubCats    = subCatKeys.length > 0;
         const spent = plannerTx
@@ -124,7 +125,7 @@ export function renderBudget() {
             .reduce((s, t) => s + t.amount, 0);
         const pct  = budAmt > 0 ? Math.min(100, Math.round((spent / budAmt) * 100)) : 0;
         const over = budAmt > 0 && spent > budAmt;
-        return { cat, budAmt, subCategories, subCatKeys, hasSubCats, spent, pct, over };
+        return { cat, budAmt, subCategories, subRecurring, subCatKeys, hasSubCats, spent, pct, over };
     });
 
     renderBudgetChart(catData);
@@ -148,7 +149,7 @@ export function renderBudget() {
         return;
     }
 
-    container.innerHTML = catData.map(({ cat, budAmt, subCategories, subCatKeys, hasSubCats, spent, pct, over }) => {
+    container.innerHTML = catData.map(({ cat, budAmt, subCategories, subRecurring, subCatKeys, hasSubCats, spent, pct, over }) => {
         const isExpanded = expandedCats[cat];
 
         let subCatHtml = '';
@@ -156,6 +157,12 @@ export function renderBudget() {
             const subListHtml = subCatKeys.map(subName => {
                 const subAmt     = subCategories[subName];
                 const safeSubName = subName.replace(/\s+/g, '');
+                const recurDay   = subRecurring[subName] || 0;
+                const dayOptions = [
+                    `<option value="0"${recurDay ? '' : ' selected'}>매월 —</option>`,
+                    ...Array.from({ length: LAST_DAY }, (_, k) => k + 1).map(d =>
+                        `<option value="${d}"${d === recurDay ? ' selected' : ''}>매월 ${dayLabel(d)}</option>`)
+                ].join('');
                 const subSpent   = plannerTx
                     .filter(t => t.type === 'expense' && t.category === cat && t.subCategory === subName)
                     .reduce((s, t) => s + t.amount, 0);
@@ -171,6 +178,8 @@ export function renderBudget() {
                                    placeholder="세부 예산"
                                    oninput="this.value=window.fmtInput(this.value)">
                             <span class="budget-unit">원</span>
+                            <select class="sub-recur-select${recurDay ? ' on' : ''}" title="정기 결제 날짜"
+                                    onchange="saveSubRecurring('${cat}', '${subName}', this.value)">${dayOptions}</select>
                             <button class="sub-save-btn" onclick="saveSubBudget('${cat}', '${subName}', '${safeSubName}')">저장</button>
                             <button class="sub-delete-btn" onclick="deleteSubBudget('${cat}', '${subName}')">삭제</button>
                         </div>
@@ -293,6 +302,24 @@ window.saveSubBudget = async (cat, subName, safeSubName) => {
     }
 };
 
+// Giving a 세부항목 a day is what makes it a monthly recurring payment
+window.saveSubRecurring = async (cat, subName, value) => {
+    if (!state.currentPlanner) return;
+    const day = Number(value) || 0;
+    try {
+        await setDoc(doc(db, 'budgets', currentBudgetId(cat)), {
+            ...baseBudgetDoc(cat),
+            [`subRecurring.${subName}`]: day ? day : deleteField()
+        }, { merge: true });
+        showToast(day
+            ? `${subName}: 매월 ${dayLabel(day)} 정기 결제로 등록되었습니다 🔁`
+            : `${subName}: 정기 결제를 해제했습니다`, day ? 'ok' : 'warn');
+    } catch (e) {
+        console.error(e);
+        showToast('정기 결제 설정에 실패했습니다', 'error');
+    }
+};
+
 window.deleteSubBudget = async (cat, subName) => {
     if (!state.currentPlanner || !confirm(`'${subName}' 항목을 삭제하시겠습니까?`)) return;
 
@@ -304,6 +331,7 @@ window.deleteSubBudget = async (cat, subName) => {
         await updateDoc(doc(db, 'budgets', currentBudgetId(cat)), {
             amount: newTotal,
             [`subCategories.${subName}`]: deleteField(),
+            [`subRecurring.${subName}`]:  deleteField(),
             updatedAt: serverTimestamp()
         });
         showToast(`${subName} 항목이 삭제되었습니다`);
