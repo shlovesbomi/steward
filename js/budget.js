@@ -94,7 +94,37 @@ window.toggleCat = (cat, event) => {
     renderBudget();
 };
 
+// Every Firestore snapshot re-renders the whole list, which would throw away
+// an amount still being typed (or a day just picked). Put the user back where
+// they were, with what they had entered.
+function captureFocus() {
+    const el = document.activeElement;
+    if (!el?.id || (el.tagName !== 'INPUT' && el.tagName !== 'SELECT')) return null;
+    return {
+        id:    el.id,
+        value: el.value,
+        caret: el.tagName === 'INPUT' && el.selectionStart != null ? el.selectionStart : null
+    };
+}
+
+function restoreFocus(snap) {
+    if (!snap) return;
+    const el = document.getElementById(snap.id);
+    if (!el) return;
+    if (el.value !== snap.value) el.value = snap.value;
+    el.focus();
+    if (snap.caret != null && el.setSelectionRange) {
+        try { el.setSelectionRange(snap.caret, snap.caret); } catch { /* type has no caret */ }
+    }
+}
+
 export function renderBudget() {
+    const focused = captureFocus();
+    renderBudgetView();
+    restoreFocus(focused);
+}
+
+function renderBudgetView() {
     renderBudgetMonthNav();
     renderRecurringCheck();
 
@@ -178,7 +208,8 @@ export function renderBudget() {
                                    placeholder="세부 예산"
                                    oninput="this.value=window.fmtInput(this.value)">
                             <span class="budget-unit">원</span>
-                            <select class="sub-recur-select${recurDay ? ' on' : ''}" title="정기 결제 날짜"
+                            <select class="sub-recur-select${recurDay ? ' on' : ''}"
+                                    id="sub-recur-${cat}-${safeSubName}" title="정기 결제 날짜"
                                     onchange="saveSubRecurring('${cat}', '${subName}', this.value)">${dayOptions}</select>
                             <button class="sub-save-btn" onclick="saveSubBudget('${cat}', '${subName}', '${safeSubName}')">저장</button>
                             <button class="sub-delete-btn" onclick="deleteSubBudget('${cat}', '${subName}')">삭제</button>
