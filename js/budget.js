@@ -309,14 +309,14 @@ window.saveSubRecurring = async (cat, subName, value) => {
     try {
         await setDoc(doc(db, 'budgets', currentBudgetId(cat)), {
             ...baseBudgetDoc(cat),
-            [`subRecurring.${subName}`]: day ? day : deleteField()
+            subRecurring: { [subName]: day ? day : deleteField() }
         }, { merge: true });
         showToast(day
             ? `${subName}: 매월 ${dayLabel(day)} 정기 결제로 등록되었습니다 🔁`
             : `${subName}: 정기 결제를 해제했습니다`, day ? 'ok' : 'warn');
     } catch (e) {
         console.error(e);
-        showToast('정기 결제 설정에 실패했습니다', 'error');
+        showToast(`정기 결제 설정 실패 (${e?.code || e?.message || '알 수 없음'})`, 'error');
     }
 };
 
