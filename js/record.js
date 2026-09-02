@@ -62,8 +62,8 @@ export async function addTransaction() {
     if (!state.currentPlanner) { showToast('플래너를 먼저 선택해주세요', 'warn'); return; }
 
     try {
-        // A repeating record is this month's log plus a rule that books the
-        // following months on the same day (see recurring.js)
+        // A repeating record is this month's log plus a rule that lists the
+        // following months in the 예산 tab checklist (see recurring.js)
         const ruleId = repeat ? newRuleId() : null;
 
         const txData = {
@@ -78,14 +78,12 @@ export async function addTransaction() {
         await addDoc(collection(db, 'transactions'), txData);
 
         if (ruleId) {
-            const ym = date.slice(0, 7);
             await addRecurringRule({
                 id: ruleId,
                 type, amount, category: cat, subCategory: subCat,
                 description: desc, tags,
                 day:     Number(date.slice(8, 10)),
-                startYM: ym,
-                lastYM:  ym,   // this month is already logged above
+                startYM: date.slice(0, 7),
                 active:  true
             });
         }

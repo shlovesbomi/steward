@@ -1,16 +1,15 @@
 import { db } from './firebase.js';
-import { state } from './state.js';
-import { showToast, todayYM, todayDate, shiftMonth } from './utils.js';
+import { state, filters, txInPlanner } from './state.js';
+import { fmt, showToast, todayYM } from './utils.js';
 import {
-    collection, doc, writeBatch, updateDoc, serverTimestamp
+    collection, addDoc, deleteDoc, doc, updateDoc, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 // Monthly recurring payments (정기 결제).
-// Rules live on the planner doc (budgetPlanners/{id}.recurring) so no extra
-// collection — and no security rule change — is needed. Each rule writes one
-// transaction per month; missed months are caught up whenever the app loads.
-
-const MAX_CATCHUP_MONTHS = 60;
+// A rule is a template, not an automatic log: nothing is written to the ledger
+// on its own. The 예산 tab lists each month's rules as a checklist, and ticking
+// one is what actually records it. Rules live on the planner doc
+// (budgetPlanners/{id}.recurring), so no extra collection or security rule.
 
 function getRules(planner = state.currentPlanner) {
     return planner?.recurring || [];
@@ -38,100 +37,126 @@ export async function addRecurringRule(rule) {
     await saveRules(planner, [...getRules(planner), rule]);
 }
 
-// ── Catch-up generation ──
+// The log this rule produced for a given month, if it has been checked off
+function paidTx(rule, ym) {
+    return state.transactions.find(t =>
+        t.recurringId === rule.id &&
+        t.date?.startsWith(ym) &&
+        txInPlanner(t, state.currentPlanner)
+    );
+}
 
-// The listener refresh can re-enter this while a run is still committing
-let _running = null;
+// Rules that apply to a month: registered by then, and not stopped
+function rulesForMonth(ym) {
+    return getRules().filter(r => r.active !== false && (!r.startYM || r.startYM <= ym));
+}
 
-export async function applyRecurring() {
-    const planner   = state.currentPlanner;
-    const profileId = state.currentProfile?.id;
-    if (!planner || !profileId) return;
+// ── Budget tab checklist ──
 
-    const rules = getRules(planner);
-    if (!rules.length || _running === planner.id) return;
-    _running = planner.id;
+// Snapshot of the list as last rendered, so index-based handlers stay in sync
+let checkList = [];
+let checkYM   = '';
+
+export function renderRecurringCheck() {
+    const el = document.getElementById('recurring-check');
+    if (!el) return;
+
+    checkYM   = filters.budget.month;
+    checkList = [];
+
+    // Only meaningful for a single month — '전체' has nothing to check off
+    if (!state.currentPlanner || !checkYM) { el.innerHTML = ''; return; }
+
+    checkList = rulesForMonth(checkYM);
+    if (!checkList.length) { el.innerHTML = ''; return; }
+
+    const rows = checkList.map((r, i) => {
+        const tx     = paidTx(r, checkYM);
+        const sign   = r.type === 'income' ? '+' : '-';
+        const detail = [r.subCategory, r.description].filter(Boolean).join(' · ');
+        return `
+        <label class="rc-row${tx ? ' done' : ''}">
+            <input type="checkbox" ${tx ? 'checked' : ''} onchange="toggleRecurringPaid(${i}, this.checked)">
+            <span class="rc-day">${r.day}일</span>
+            <span class="rc-name">${r.category}${detail ? `<span class="rc-detail"> · ${detail}</span>` : ''}</span>
+            <span class="rc-amount ${r.type}">${sign}${fmt(r.amount)}원</span>
+        </label>`;
+    }).join('');
+
+    const done = checkList.filter(r => paidTx(r, checkYM)).length;
+    const left = checkList
+        .filter(r => r.type === 'expense' && !paidTx(r, checkYM))
+        .reduce((s, r) => s + r.amount, 0);
+
+    el.innerHTML = `
+        <div class="rc-box">
+            <div class="rc-header">
+                <span class="rc-title">🔁 정기 결제</span>
+                <span class="rc-count">${done} / ${checkList.length} 완료</span>
+            </div>
+            <div class="rc-list">${rows}</div>
+            ${left > 0 ? `<div class="rc-footer">남은 정기 지출 ${fmt(left)}원</div>` : ''}
+        </div>`;
+}
+
+// Checking records the payment; unchecking removes the record it created
+window.toggleRecurringPaid = async (index, checked) => {
+    const rule = checkList[index];
+    const ym   = checkYM;
+    if (!rule || !ym || !state.currentPlanner) return;
 
     try {
-        const today   = todayDate();
-        const thisYM  = todayYM();
-        const pending = [];   // { rule, date }
-        const nextLast = {};  // ruleId -> last generated YM
-
-        rules.filter(r => r.active !== false).forEach(rule => {
-            let ym = rule.lastYM ? shiftMonth(rule.lastYM, 1) : rule.startYM;
-            for (let i = 0; ym <= thisYM && i < MAX_CATCHUP_MONTHS; i++, ym = shiftMonth(ym, 1)) {
-                if (rule.endYM && ym > rule.endYM) break;
-                const date = ruleDate(ym, rule.day);
-                // Don't book a payment before its day has arrived
-                if (date > today) break;
-                pending.push({ rule, date });
-                nextLast[rule.id] = ym;
-            }
-        });
-
-        if (!pending.length) return;
-
-        // Firestore caps a batch at 500 writes
-        for (let i = 0; i < pending.length; i += 500) {
-            const batch = writeBatch(db);
-            pending.slice(i, i + 500).forEach(({ rule, date }) => {
-                const txData = {
-                    profileId,
-                    plannerId:   planner.id,
-                    type:        rule.type,
-                    amount:      rule.amount,
-                    category:    rule.category,
-                    description: rule.description || '',
-                    date,
-                    tags:        rule.tags || [],
-                    recurringId: rule.id,
-                    createdAt:   serverTimestamp()
-                };
-                if (rule.type === 'expense' && rule.subCategory) txData.subCategory = rule.subCategory;
-                batch.set(doc(collection(db, 'transactions')), txData);
-            });
-            await batch.commit();
+        if (checked) {
+            if (paidTx(rule, ym)) return;
+            const txData = {
+                profileId:   state.currentProfile.id,
+                plannerId:   state.currentPlanner.id,
+                type:        rule.type,
+                amount:      rule.amount,
+                category:    rule.category,
+                description: rule.description || '',
+                date:        ruleDate(ym, rule.day),
+                tags:        rule.tags || [],
+                recurringId: rule.id,
+                createdAt:   serverTimestamp()
+            };
+            if (rule.type === 'expense' && rule.subCategory) txData.subCategory = rule.subCategory;
+            await addDoc(collection(db, 'transactions'), txData);
+            showToast(`${rule.category} ${fmt(rule.amount)}원이 기록되었습니다 ✓`);
+        } else {
+            const tx = paidTx(rule, ym);
+            if (!tx) return;
+            await deleteDoc(doc(db, 'transactions', tx.id));
+            showToast(`${rule.category} 기록을 취소했습니다`, 'warn');
         }
-
-        // Advance lastYM only after the logs are safely written
-        await saveRules(planner, rules.map(r =>
-            nextLast[r.id] ? { ...r, lastYM: nextLast[r.id] } : r
-        ));
-
-        showToast(`정기 결제 ${pending.length}건이 기록되었습니다 🔁`);
     } catch (e) {
-        console.error('정기 결제 생성 에러:', e);
-        showToast('정기 결제 기록에 실패했습니다', 'error');
-    } finally {
-        _running = null;
+        console.error('정기 결제 기록 에러:', e);
+        showToast('기록에 실패했습니다', 'error');
+        renderRecurringCheck();   // put the checkbox back where it was
     }
-}
+};
 
 // ── Manage modal ──
 
 // Snapshot of the list as last rendered, so index-based handlers stay in sync
 let manageList = [];
 
-function nextRunLabel(rule) {
-    if (rule.active === false) return '중지됨';
-    let ym = rule.lastYM ? shiftMonth(rule.lastYM, 1) : rule.startYM;
-    if (ym < todayYM()) ym = todayYM();
-    if (rule.endYM && ym > rule.endYM) return '종료됨';
-    return `다음 기록 ${ruleDate(ym, rule.day)}`;
-}
-
 function renderRecurringList() {
     const el = document.getElementById('recurring-list');
     if (!el) return;
 
     manageList = getRules();
+    const ym   = todayYM();
+
     el.innerHTML = manageList.length
         ? manageList.map((r, i) => {
             const off  = r.active === false;
             const sign = r.type === 'income' ? '+' : '-';
             const sub  = r.subCategory ? ` · ${r.subCategory}` : '';
             const desc = r.description ? ` · ${r.description}` : '';
+            const status = off
+                ? '중지됨'
+                : paidTx(r, ym) ? '이번 달 기록 완료' : '이번 달 미기록';
             return `
             <div class="recurring-row${off ? ' off' : ''}">
                 <div class="recurring-main">
@@ -139,9 +164,9 @@ function renderRecurringList() {
                         <span class="recurring-day">매월 ${r.day}일</span>
                         <span class="recurring-cat">${r.category}${sub}${desc}</span>
                     </div>
-                    <div class="recurring-sub">${nextRunLabel(r)}</div>
+                    <div class="recurring-sub">${status}</div>
                 </div>
-                <span class="recurring-amount ${r.type}">${sign}${r.amount.toLocaleString()}원</span>
+                <span class="recurring-amount ${r.type}">${sign}${fmt(r.amount)}원</span>
                 <button class="tag-manage-btn" onclick="toggleRecurring(${i})"
                         title="${off ? '다시 시작' : '잠시 중지'}">${off ? '▶' : '⏸'}</button>
                 <button class="tag-manage-btn" onclick="deleteRecurring(${i})" title="삭제">✕</button>
@@ -170,9 +195,8 @@ window.toggleRecurring = async (index) => {
             r.id === rule.id ? { ...r, active } : r
         ));
         renderRecurringList();
+        renderRecurringCheck();
         showToast(active ? '정기 결제를 다시 시작합니다' : '정기 결제를 중지했습니다', active ? 'ok' : 'warn');
-        // Restarting may have months to catch up on
-        if (active) applyRecurring();
     } catch (e) {
         console.error(e);
         showToast('변경 실패', 'error');
@@ -188,11 +212,10 @@ window.deleteRecurring = async (index) => {
     try {
         await saveRules(planner, getRules(planner).filter(r => r.id !== rule.id));
         renderRecurringList();
+        renderRecurringCheck();
         showToast('정기 결제가 삭제되었습니다', 'warn');
     } catch (e) {
         console.error(e);
         showToast('삭제 실패', 'error');
     }
 };
-
-window.applyRecurring = applyRecurring;

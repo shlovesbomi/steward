@@ -103,7 +103,7 @@ window.updateRepeatHint = () => {
     const date = document.getElementById('tx-date').value;
     const day  = date ? Number(date.slice(8, 10)) : 0;
     hint.textContent = day
-        ? `매월 ${day}일에 같은 내역이 자동으로 기록돼요`
+        ? `매월 ${day}일 항목으로 예산 탭 체크리스트에 올라와요`
         : '날짜를 선택하면 그 날짜로 매월 반복돼요';
 };
 

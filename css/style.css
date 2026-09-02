@@ -514,6 +514,40 @@ body {
 
 .tx-repeat-badge { font-size: 10px; margin-right: 4px; opacity: 0.8; }
 
+/* 예산 탭 정기 결제 체크리스트 */
+.rc-box {
+  background: var(--surface); border: 1.5px solid var(--border);
+  border-radius: 12px; padding: 12px 14px; margin-bottom: 16px;
+}
+.rc-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 8px;
+}
+.rc-title { font-size: 13px; font-weight: 700; }
+.rc-count { font-size: 11px; color: var(--muted); }
+.rc-row {
+  display: flex; align-items: center; gap: 8px; cursor: pointer;
+  padding: 8px 2px; border-top: 1px solid var(--border);
+}
+.rc-row input[type="checkbox"] {
+  accent-color: var(--accent); width: 16px; height: 16px; flex-shrink: 0; cursor: pointer;
+}
+.rc-day { font-size: 11px; color: var(--accent2); font-weight: 700; flex-shrink: 0; }
+.rc-name {
+  flex: 1; min-width: 0; font-size: 13px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.rc-detail { color: var(--muted); font-size: 11px; }
+.rc-amount { font-size: 13px; font-weight: 700; white-space: nowrap; }
+.rc-amount.income  { color: #60a5fa; }
+.rc-amount.expense { color: #f87171; }
+.rc-row.done .rc-name { color: var(--muted); text-decoration: line-through; }
+.rc-row.done .rc-amount { opacity: 0.5; }
+.rc-footer {
+  border-top: 1px solid var(--border); margin-top: 4px; padding-top: 8px;
+  font-size: 11px; color: var(--muted); text-align: right;
+}
+
 .repeat-toggle {
   display: flex; align-items: center; gap: 8px; cursor: pointer;
   background: var(--surface2); border: 1.5px solid var(--border);

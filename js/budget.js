@@ -3,6 +3,7 @@ import { state, filters, txInPlanner } from './state.js';
 import { fmt, parseAmount, showToast, todayYM, shiftMonth, ymToDisplay } from './utils.js';
 import { EXPENSE_CATEGORIES, getCatColor } from './constants.js';
 import { buildDonutSlices, buildDonutSVGCircles } from './charts.js';
+import { renderRecurringCheck } from './recurring.js';
 import {
     doc, setDoc, updateDoc, deleteField, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -95,6 +96,7 @@ window.toggleCat = (cat, event) => {
 
 export function renderBudget() {
     renderBudgetMonthNav();
+    renderRecurringCheck();
 
     const container = document.getElementById('budget-list');
     if (!container) return;
