@@ -64,8 +64,18 @@ export function renderRecurringCheck() {
     checkYM   = filters.budget.month;
     checkList = [];
 
-    // Only meaningful for a single month — '전체' has nothing to check off
-    if (!state.currentPlanner || !checkYM) { el.innerHTML = ''; return; }
+    if (!state.currentPlanner) { el.innerHTML = ''; return; }
+
+    // A checklist needs one month — say so instead of vanishing on '전체'
+    if (!checkYM) {
+        el.innerHTML = getRules().length
+            ? `<div class="rc-box rc-empty">
+                   <div class="rc-header"><span class="rc-title">🔁 정기 결제</span></div>
+                   <div class="rc-empty-text">월을 선택하면 그 달의 정기 결제를 체크할 수 있어요</div>
+               </div>`
+            : '';
+        return;
+    }
 
     checkList = rulesForMonth(checkYM);
     if (!checkList.length) {
