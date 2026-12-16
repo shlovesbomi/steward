@@ -1,7 +1,7 @@
 import { db } from './firebase.js';
 import { state, filters, txInPlanner } from './state.js';
 import { fmt, showToast } from './utils.js';
-import { EXPENSE_CATEGORIES } from './constants.js';
+import { expenseCategories } from './constants.js';
 import {
     collection, addDoc, deleteDoc, doc, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -36,7 +36,7 @@ function recurringItems() {
     if (!planner) return [];
 
     const items = [];
-    EXPENSE_CATEGORIES.forEach(cat => {
+    expenseCategories().forEach(cat => {
         const budget = state.budgets[`${planner.id}_${cat}`];
         if (!budget?.subRecurring) return;
         Object.entries(budget.subRecurring).forEach(([subName, day]) => {

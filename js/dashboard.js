@@ -1,6 +1,6 @@
 import { state, filters, txInPlanner }        from './state.js';
 import { fmt, ymToDisplay }                   from './utils.js';
-import { EXPENSE_CATEGORIES, getCatColor }    from './constants.js';
+import { expenseCategories, getCatColor }    from './constants.js';
 import { buildDonutSlices, buildDonutSVGCircles } from './charts.js';
 
 function getAvailableDashMonths() {
@@ -98,7 +98,7 @@ function renderBar5() {
     const maxTotal = Math.max(...totals, 1);
     const catSet   = new Set();
     months.forEach(m => Object.keys(data[m]).forEach(c => catSet.add(c)));
-    const activeCats = EXPENSE_CATEGORIES.filter(c => catSet.has(c));
+    const activeCats = expenseCategories().filter(c => catSet.has(c));
     const BAR_MAX_H  = 130;
     const barsHtml = months.map((m, i) => {
         const total    = totals[i];
@@ -144,7 +144,7 @@ function renderComparison() {
     const pid     = state.currentPlanner.id;
     const month   = filters.dashboard.month;
     const monthTx = getPlannerExpenses().filter(t => t.date?.startsWith(month));
-    const rows = EXPENSE_CATEGORIES.map(cat => {
+    const rows = expenseCategories().map(cat => {
         const planned = (state.budgets[`${pid}_${cat}`] || {}).amount || 0;
         const actual  = monthTx.filter(t => t.category === cat).reduce((s, t) => s + t.amount, 0);
         return { cat, planned, actual, diff: planned - actual };

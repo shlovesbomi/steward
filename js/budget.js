@@ -1,7 +1,7 @@
 import { db } from './firebase.js';
 import { state, filters, txInPlanner } from './state.js';
 import { fmt, parseAmount, showToast, todayYM, shiftMonth, ymToDisplay } from './utils.js';
-import { EXPENSE_CATEGORIES, getCatColor } from './constants.js';
+import { expenseCategories, getCatColor } from './constants.js';
 import { buildDonutSlices, buildDonutSVGCircles } from './charts.js';
 import { renderRecurringCheck, dayLabel, LAST_DAY } from './recurring.js';
 import {
@@ -142,7 +142,7 @@ function renderBudgetView() {
     const ym = filters.budget.month;
     if (ym) plannerTx = plannerTx.filter(t => t.date?.startsWith(ym));
 
-    const catData = EXPENSE_CATEGORIES.map(cat => {
+    const catData = expenseCategories().map(cat => {
         const key           = `${pid}_${cat}`;
         const budgetData    = state.budgets[key] || {};
         const budAmt        = budgetData.amount || 0;

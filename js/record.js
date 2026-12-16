@@ -1,6 +1,7 @@
 import { db } from './firebase.js';
 import { state } from './state.js';
 import { parseAmount, showToast } from './utils.js';
+import { subCategoriesOf } from './constants.js';
 import {
     collection, addDoc, deleteDoc, updateDoc, doc, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -22,7 +23,8 @@ export function updateSubCategoryOptions() {
 
     const budgetData    = state.budgets[`${state.currentPlanner.id}_${selectedCat}`] || {};
     const subCategories = budgetData.subCategories || {};
-    const subCatKeys    = Object.keys(subCategories);
+    // Budget 세부항목 first, then BankSalad 소분류 (and any seen in the logs)
+    const subCatKeys    = [...new Set([...Object.keys(subCategories), ...subCategoriesOf(selectedCat)])];
 
     subCatEl.innerHTML = '<option value="">세부 항목 (선택)</option>';
     if (subCatKeys.length > 0) {

@@ -1,4 +1,4 @@
-import { INCOME_CATEGORIES, EXPENSE_CATEGORIES } from './constants.js';
+import { incomeCategories, expenseCategories } from './constants.js';
 import { getAllTags } from './tags.js';
 import { filters } from './state.js';
 import { todayDate } from './utils.js';
@@ -106,7 +106,7 @@ window.updateCatOptions = (type) => {
     const catSelect = document.getElementById('tx-cat');
     if (!catSelect) return;
 
-    const options = type === 'income' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+    const options = type === 'income' ? incomeCategories() : expenseCategories();
     catSelect.innerHTML = options.map(cat => `<option value="${cat}">${cat}</option>`).join('');
 
     if (window.updateSubCategoryOptions) window.updateSubCategoryOptions();

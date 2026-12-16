@@ -315,6 +315,9 @@ body {
   margin-bottom: 8px;
 }
 .import-dup-row input[type="checkbox"] { accent-color: var(--accent); }
+.import-hint {
+  color: var(--muted); font-size: 12px; line-height: 1.5; margin-top: 10px;
+}
 .import-sample-row {
   display: flex; gap: 6px; align-items: center;
   color: var(--muted); font-size: 12px; margin-top: 10px;

@@ -1,6 +1,7 @@
 import { db } from './firebase.js';
 import { state, txInPlanner } from './state.js';
 import { showToast } from './utils.js';
+import { isBankSaladSheet, findOwnerName, parseBankSalad, planBankSaladImport } from './banksalad.js';
 import {
     collection, doc, writeBatch, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -188,10 +189,10 @@ window.exportLedger = async (format) => {
 // ── Import sample files ──
 
 const SAMPLE_ROWS = [
-    { date: '2026-07-01', type: 'expense', category: '식비',   subCategory: '외식', amount: 15000,   description: '점심 식사', tags: '회사|점심' },
-    { date: '2026-07-02', type: 'expense', category: '교통',   subCategory: '',     amount: 1550,    description: '지하철',    tags: '통근' },
-    { date: '2026-07-03', type: 'expense', category: '쇼핑',   subCategory: '',     amount: 32000,   description: '',          tags: '' },
-    { date: '2026-07-05', type: 'income',  category: '월급',   subCategory: '',     amount: 3000000, description: '7월 급여',  tags: '' }
+    { date: '2026-07-01', type: 'expense', category: '식비',       subCategory: '한식',       amount: 15000,   description: '점심 식사', tags: '회사|점심' },
+    { date: '2026-07-02', type: 'expense', category: '교통',       subCategory: '대중교통',   amount: 1550,    description: '지하철',    tags: '통근' },
+    { date: '2026-07-03', type: 'expense', category: '온라인쇼핑', subCategory: '인터넷쇼핑', amount: 32000,   description: '',          tags: '' },
+    { date: '2026-07-05', type: 'income',  category: '급여',       subCategory: '',           amount: 3000000, description: '7월 급여',  tags: '' }
 ];
 
 window.downloadImportSample = async (format) => {
@@ -211,6 +212,63 @@ window.downloadImportSample = async (format) => {
         showToast('샘플 다운로드 실패', 'error');
     }
 };
+
+// ── Import: BankSalad export ──
+
+// Writes adds and deletes in Firestore batches (max 500 writes each)
+async function commitChanges(adds, removeIds, planner) {
+    const ops = [
+        ...removeIds.map(id => b => b.delete(doc(db, 'transactions', id))),
+        ...adds.map(tx => b => b.set(doc(collection(db, 'transactions')), {
+            ...tx,
+            profileId: state.currentProfile.id,
+            plannerId: planner.id,
+            createdAt: serverTimestamp()
+        }))
+    ];
+    for (let i = 0; i < ops.length; i += 500) {
+        const batch = writeBatch(db);
+        ops.slice(i, i + 500).forEach(op => op(batch));
+        await batch.commit();
+    }
+}
+
+async function importBankSalad(aoa, ownerName) {
+    const { records, invalid } = parseBankSalad(aoa);
+    if (!records.length) { showToast('가져올 수 있는 기록이 없습니다', 'warn'); return; }
+
+    const planner = state.currentPlanner;
+    const plan = planBankSaladImport(records, plannerTx(), ownerName);
+    const { toAdd, toRemove, unchanged, manualDup, stats } = plan;
+
+    if (!toAdd.length && !toRemove.length) {
+        showToast(`새로 바뀐 내역이 없습니다 (${plan.from} ~ ${plan.to})`, 'warn');
+        return;
+    }
+
+    const lines = [
+        `뱅크샐러드 내역 (${plan.from} ~ ${plan.to})을 '${planner.name}' 플래너에 반영합니다.`,
+        '',
+        `• 새로 추가: ${toAdd.length}건`
+    ];
+    if (toRemove.length) lines.push(`• 삭제: ${toRemove.length}건 (이전에 가져온 뒤 취소·변경된 내역)`);
+    if (unchanged)       lines.push(`• 이미 있음: ${unchanged}건 (건너뜀)`);
+    if (manualDup)       lines.push(`• 직접 입력한 기록과 겹침: ${manualDup}건 (건너뜀)`);
+    const skipped = [];
+    if (stats.ownTransfers) skipped.push(`내 계좌 간 이체·카드대금 ${stats.ownTransfers}건`);
+    if (stats.duplicates) skipped.push(`이중 기록된 결제 ${stats.duplicates}건`);
+    if (stats.cancelled)  skipped.push(`취소된 결제 ${stats.cancelled}쌍`);
+    if (stats.orphanCancels) skipped.push(`원거래 없는 취소 ${stats.orphanCancels}건`);
+    if (stats.zero + invalid) skipped.push(`0원·읽을 수 없는 행 ${stats.zero + invalid}건`);
+    if (skipped.length) lines.push('', `제외: ${skipped.join(', ')}`);
+    if (!confirm(lines.join('\n'))) return;
+
+    await commitChanges(toAdd, toRemove.map(t => t.id), planner);
+
+    if (window.closeModal) window.closeModal('data-modal');
+    showToast(`뱅크샐러드 반영 완료! 추가 ${toAdd.length}건`
+        + (toRemove.length ? `, 삭제 ${toRemove.length}건` : ''));
+}
 
 // ── Import ──
 
@@ -272,7 +330,22 @@ window.importLedgerFile = async (input) => {
             raws = parseCsv(await file.text());
         } else if (ext === 'xlsx') {
             const XLSX = await loadXlsx();
-            const wb = XLSX.read(await file.arrayBuffer(), { type: 'array', cellDates: true });
+            const buf = await file.arrayBuffer();
+
+            // A BankSalad export has its logs on the "가계부 내역" sheet.
+            // Dates and times are read as raw Excel numbers (no timezone guessing).
+            const rawWb = XLSX.read(buf, { type: 'array' });
+            const sheets = rawWb.SheetNames.map(name =>
+                XLSX.utils.sheet_to_json(rawWb.Sheets[name], { header: 1, raw: true, defval: '' }));
+            const logs = sheets.find(isBankSaladSheet);
+            if (logs) {
+                // The holder's name tells transfers to yourself apart from real ones
+                const ownerName = sheets.map(findOwnerName).find(Boolean) || '';
+                await importBankSalad(logs, ownerName);
+                return;
+            }
+
+            const wb = XLSX.read(buf, { type: 'array', cellDates: true });
             raws = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
         } else {
             showToast('지원하지 않는 파일 형식입니다 (.csv / .xlsx)', 'warn');
