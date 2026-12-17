@@ -112,7 +112,6 @@
                         <option value="income">수입만</option>
                         <option value="expense">지출만</option>
                     </select>
-                    <button class="data-io-btn" onclick="openDataModal()">⇅ 데이터</button>
                 </div>
                 <div id="tag-filter-row" class="tag-filter-row"></div>
                 <div class="summary-strip">
@@ -344,89 +343,128 @@
         </div>
     </div>
 
-    <!-- ── DATA EXPORT / IMPORT MODAL ── -->
-    <div class="modal-overlay" id="data-modal" onclick="if(event.target===this)closeModal('data-modal')">
-        <div class="modal-box">
-            <div class="modal-header">
-                <div class="modal-title">데이터 내보내기 / 가져오기</div>
-                <button class="modal-close" onclick="closeModal('data-modal')">✕</button>
-            </div>
-            <div class="form-row">
-                <label class="form-label">현재 플래너 기록 내보내기</label>
-                <div class="export-range-row">
-                    <input class="form-input" type="date" id="export-date-from">
-                    <span class="export-range-sep">~</span>
-                    <input class="form-input" type="date" id="export-date-to">
-                    <button class="data-mini-btn" onclick="exportSelectPeriod()">기간 선택</button>
-                </div>
-                <div class="export-select-row">
-                    <button class="data-mini-btn" onclick="exportSelectAll()">전체 선택</button>
-                    <button class="data-mini-btn" onclick="exportDeselectAll()">전체 해제</button>
-                    <span class="export-count" id="export-count"></span>
-                </div>
-                <div class="export-tx-list" id="export-tx-list"></div>
-                <div class="data-btn-row">
-                    <button class="data-format-btn" onclick="exportLedger('csv')">.csv</button>
-                    <button class="data-format-btn" onclick="exportLedger('xlsx')">.xlsx</button>
-                </div>
-            </div>
-            <div class="form-row">
-                <label class="form-label">가져오기 (현재 플래너로 추가됩니다)</label>
-                <label class="import-dup-row">
-                    <input type="checkbox" id="import-skip-dup" checked>
-                    이미 존재하는 기록 제외 (중복 검사)
-                </label>
-                <input type="file" id="import-file-input" accept=".csv,.xlsx"
-                       style="display:none" onchange="importLedgerFile(this)">
-                <button class="btn-submit" onclick="document.getElementById('import-file-input').click()">
-                    파일 선택 (.csv / .xlsx)
-                </button>
-                <div class="import-hint">
-                    뱅크샐러드 엑셀(.xlsx)도 그대로 넣을 수 있습니다. 압축(zip)은 먼저 풀어주세요.
-                    이체는 '이체' 카테고리로 가져오고(내 계좌 간 이동·카드대금 제외), 이중으로 잡힌 결제와 취소된 결제는 정리하며,
-                    같은 기간을 다시 넣으면 새로 바뀐 내역만 반영됩니다.
-                </div>
-                <div class="import-sample-row">
-                    <span>샘플 파일:</span>
-                    <button class="data-mini-btn" onclick="downloadImportSample('csv')">.csv</button>
-                    <button class="data-mini-btn" onclick="downloadImportSample('xlsx')">.xlsx</button>
-                </div>
-            </div>
-            <div class="form-row">
-                <label class="form-label">전체 백업 · 복원 (현재 프로필)</label>
-                <div class="import-hint" style="margin-top:0;margin-bottom:8px;">
-                    모든 플래너의 기록, 예산(세부항목·정기결제 포함), 태그를 JSON 파일 하나로 저장합니다.
-                    전체 삭제는 이번 접속에서 백업을 받은 뒤에만 할 수 있습니다.
-                </div>
-                <input type="file" id="restore-file-input" accept=".json,application/json"
-                       style="display:none" onchange="restoreProfile(this)">
-                <div class="data-btn-row">
-                    <button class="data-format-btn" onclick="backupProfile()">전체 백업</button>
-                    <button class="data-format-btn" onclick="document.getElementById('restore-file-input').click()">백업에서 복원</button>
-                    <button class="data-format-btn data-danger-btn" onclick="wipeProfileData()">전체 삭제</button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- ── SETTINGS MODAL ── -->
+    <!-- ── SETTINGS MODAL (menu → pages, see settings.js) ── -->
     <div class="modal-overlay" id="settings-modal" onclick="if(event.target===this)closeModal('settings-modal')">
         <div class="modal-box settings-modal-box">
             <div class="modal-header">
-                <div class="modal-title">⚙️ 설정</div>
-                <button class="modal-close" onclick="closeModal('settings-modal')">✕</button>
+                <div class="settings-title-row">
+                    <button class="settings-back" id="settings-back" onclick="showSettingsPage('menu')" aria-label="설정 메뉴로" hidden>←</button>
+                    <div class="modal-title" id="settings-title">⚙️ 설정</div>
+                </div>
+                <button class="modal-close" onclick="closeModal('settings-modal')" aria-label="닫기">✕</button>
             </div>
-            <div class="settings-section">
-                <div class="settings-section-label">화면 모드</div>
-                <div id="mode-toggle"></div>
-            </div>
-            <div class="settings-section">
-                <div class="settings-section-label">색상 테마</div>
-                <div class="theme-swatches" id="theme-swatches"></div>
-            </div>
-            <div class="settings-section">
-                <div class="settings-section-label">배경 디자인</div>
-                <div class="bg-options" id="bg-options"></div>
+            <div class="settings-body" id="settings-body">
+                <!-- Menu -->
+                <div class="settings-page" data-page="menu">
+                    <div class="settings-menu" id="settings-menu"></div>
+                </div>
+
+                <!-- 1. Account -->
+                <div class="settings-page" data-page="account" hidden>
+                    <div class="account-card">
+                        <div class="account-avatar" id="account-avatar"></div>
+                        <div class="account-info">
+                            <div class="account-name" id="account-name"></div>
+                            <div class="account-email" id="account-email"></div>
+                        </div>
+                    </div>
+                    <div class="friends-modal-myid-row">
+                        <span class="friends-modal-myid-label">내 ID</span>
+                        <span class="friends-modal-myid-val" id="account-myid"></span>
+                        <button class="my-id-copy" onclick="copyMyId()">복사</button>
+                    </div>
+                    <div class="data-btn-row">
+                        <button class="data-format-btn" onclick="closeModal('settings-modal');openFriendsModal()">👥 친구 관리</button>
+                        <button class="data-format-btn data-danger-btn" onclick="signOutUser()">로그아웃</button>
+                    </div>
+                </div>
+
+                <!-- 2. Preferences -->
+                <div class="settings-page" data-page="preferences" hidden>
+                    <div class="settings-section">
+                        <div class="settings-section-label">화면 모드</div>
+                        <div id="mode-toggle"></div>
+                    </div>
+                    <div class="settings-section">
+                        <div class="settings-section-label">색상 테마</div>
+                        <div class="theme-swatches" id="theme-swatches"></div>
+                    </div>
+                    <div class="settings-section">
+                        <div class="settings-section-label">배경 디자인</div>
+                        <div class="bg-options" id="bg-options"></div>
+                    </div>
+                </div>
+
+                <!-- 3. Data export -->
+                <div class="settings-page" data-page="export" hidden>
+                    <div class="settings-section">
+                        <div class="settings-section-label">현재 플래너 기록</div>
+                        <div class="export-range-row">
+                            <input class="form-input" type="date" id="export-date-from">
+                            <span class="export-range-sep">~</span>
+                            <input class="form-input" type="date" id="export-date-to">
+                            <button class="data-mini-btn" onclick="exportSelectPeriod()">기간 선택</button>
+                        </div>
+                        <div class="export-select-row">
+                            <button class="data-mini-btn" onclick="exportSelectAll()">전체 선택</button>
+                            <button class="data-mini-btn" onclick="exportDeselectAll()">전체 해제</button>
+                            <span class="export-count" id="export-count"></span>
+                        </div>
+                        <div class="export-tx-list" id="export-tx-list"></div>
+                        <div class="data-btn-row">
+                            <button class="data-format-btn" onclick="exportLedger('csv')">.csv</button>
+                            <button class="data-format-btn" onclick="exportLedger('xlsx')">.xlsx</button>
+                        </div>
+                    </div>
+                    <div class="settings-section">
+                        <div class="settings-section-label">전체 백업 · 삭제 (현재 프로필)</div>
+                        <div class="import-hint" style="margin-top:0;">
+                            모든 플래너의 기록, 예산(세부항목·정기결제 포함), 태그를 JSON 파일 하나로 저장합니다.
+                            전체 삭제는 이번 접속에서 백업을 받은 뒤에만 할 수 있습니다.
+                        </div>
+                        <div class="data-btn-row">
+                            <button class="data-format-btn" onclick="backupProfile()">전체 백업</button>
+                            <button class="data-format-btn data-danger-btn" onclick="wipeProfileData()">전체 삭제</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. Data import -->
+                <div class="settings-page" data-page="import" hidden>
+                    <div class="settings-section">
+                        <div class="settings-section-label">기록 불러오기 (현재 플래너에 추가)</div>
+                        <label class="import-dup-row">
+                            <input type="checkbox" id="import-skip-dup" checked>
+                            이미 존재하는 기록 제외 (중복 검사)
+                        </label>
+                        <input type="file" id="import-file-input" accept=".csv,.xlsx"
+                               style="display:none" onchange="importLedgerFile(this)">
+                        <button class="btn-submit" onclick="document.getElementById('import-file-input').click()">
+                            파일 선택 (.csv / .xlsx)
+                        </button>
+                        <div class="import-hint">
+                            뱅크샐러드 엑셀(.xlsx)도 그대로 넣을 수 있습니다. 압축(zip)은 먼저 풀어주세요.
+                            이체는 '이체' 카테고리로 가져오고(내 계좌 간 이동·카드대금 제외), 이중으로 잡힌 결제와 취소된 결제는 정리하며,
+                            같은 기간을 다시 넣으면 새로 바뀐 내역만 반영됩니다.
+                        </div>
+                        <div class="import-sample-row">
+                            <span>샘플 파일:</span>
+                            <button class="data-mini-btn" onclick="downloadImportSample('csv')">.csv</button>
+                            <button class="data-mini-btn" onclick="downloadImportSample('xlsx')">.xlsx</button>
+                        </div>
+                    </div>
+                    <div class="settings-section">
+                        <div class="settings-section-label">백업에서 복원 (현재 프로필)</div>
+                        <div class="import-hint" style="margin-top:0;">
+                            '데이터 내보내기'의 전체 백업으로 저장한 JSON 파일을 되돌립니다.
+                        </div>
+                        <input type="file" id="restore-file-input" accept=".json,application/json"
+                               style="display:none" onchange="restoreProfile(this)">
+                        <div class="data-btn-row">
+                            <button class="data-format-btn" onclick="document.getElementById('restore-file-input').click()">백업 파일 선택 (.json)</button>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>

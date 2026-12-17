@@ -170,7 +170,7 @@ window.restoreProfile = async (input) => {
         await updateDoc(doc(db, 'profiles', pid), { tags });
         profile.tags = tags;
 
-        if (window.closeModal) window.closeModal('data-modal');
+        if (window.closeModal) window.closeModal('settings-modal');
         showToast(`복원 완료! 기록 ${txDocs.length}건`);
         if (window.initAppData) await window.initAppData();
     } catch (e) {
@@ -205,7 +205,7 @@ window.wipeProfileData = async () => {
         const left = await loadProfileDocs(profile.id);
         const remaining = left.transactions.size + left.budgets.size;
 
-        if (window.closeModal) window.closeModal('data-modal');
+        if (window.closeModal) window.closeModal('settings-modal');
         showToast(remaining ? `삭제 후 ${remaining}건이 남아 있습니다` : '모든 데이터를 삭제했습니다', remaining ? 'warn' : undefined);
         if (window.initAppData) await window.initAppData();
     } catch (e) {

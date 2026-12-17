@@ -150,7 +150,8 @@ window.exportSelectPeriod = () => {
     renderExportList();
 };
 
-window.openDataModal = () => {
+// Called when the settings 내보내기 page opens (see settings.js)
+export function initExportPage() {
     exportList = plannerTx();
     selected   = new Set(exportList.map((_, i) => i)); // everything included by default
 
@@ -159,8 +160,7 @@ window.openDataModal = () => {
     document.getElementById('export-date-to').value   = dates[dates.length - 1] || '';
 
     renderExportList();
-    document.getElementById('data-modal').classList.add('open');
-};
+}
 
 // ── Export ──
 
@@ -266,7 +266,7 @@ async function importBankSalad(aoa, ownerName) {
 
     await commitChanges(toAdd, toRemove.map(t => t.id), planner);
 
-    if (window.closeModal) window.closeModal('data-modal');
+    if (window.closeModal) window.closeModal('settings-modal');
     showToast(`뱅크샐러드 반영 완료! 추가 ${toAdd.length}건`
         + (toRemove.length ? `, 삭제 ${toRemove.length}건` : ''));
 }
@@ -396,7 +396,7 @@ window.importLedgerFile = async (input) => {
             await batch.commit();
         }
 
-        if (window.closeModal) window.closeModal('data-modal');
+        if (window.closeModal) window.closeModal('settings-modal');
         const excluded = dups + invalid;
         showToast(`${txs.length}건 가져오기 완료!${excluded ? ` (${excluded}건 제외)` : ''}`);
     } catch (e) {
