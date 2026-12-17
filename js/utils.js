@@ -9,6 +9,18 @@ export function parseAmount(el) {
     return parseInt(el.value.replace(/,/g, '')) || 0;
 }
 
+// '261217_기본 플래너_260124-261215.csv': saved date, name, first-last log date
+export function dataFilename(name, dates, ext) {
+    const now   = new Date();
+    const p2    = n => String(n).padStart(2, '0');
+    const saved = `${p2(now.getFullYear() % 100)}${p2(now.getMonth() + 1)}${p2(now.getDate())}`;
+    const days  = dates.filter(Boolean).sort();
+    const short = d => d.slice(2, 10).replace(/-/g, '');
+    const parts = [saved, name.replace(/[\\/:*?"<>|]/g, '-').trim()];
+    if (days.length) parts.push(`${short(days[0])}-${short(days[days.length - 1])}`);
+    return `${parts.join('_')}.${ext}`;
+}
+
 export function showToast(msg, type = 'ok') {
     const t = document.getElementById('toast');
     if (!t) return;

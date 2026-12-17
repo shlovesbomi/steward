@@ -1,6 +1,6 @@
 import { db } from './firebase.js';
 import { state } from './state.js';
-import { showToast } from './utils.js';
+import { showToast, dataFilename } from './utils.js';
 import {
     collection, doc, getDocs, updateDoc, writeBatch, query, where, Timestamp
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -51,11 +51,6 @@ async function commitInBatches(ops) {
     }
 }
 
-function backupFilename(profileName) {
-    const stamp = new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-');
-    return `steward_백업_${profileName || 'profile'}_${stamp}.json`;
-}
-
 // ── Backup ──
 
 window.backupProfile = async () => {
@@ -81,7 +76,9 @@ window.backupProfile = async () => {
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = backupFilename(profile.name);
+        // A backup spans every planner, so it carries the profile's name
+        a.download = dataFilename(`${profile.name || '프로필'} 전체백업`,
+            backup.transactions.map(t => t.data.date), 'json');
         a.click();
         URL.revokeObjectURL(url);
 

@@ -1,6 +1,6 @@
 import { db } from './firebase.js';
 import { state, txInPlanner } from './state.js';
-import { showToast } from './utils.js';
+import { showToast, dataFilename } from './utils.js';
 import { isBankSaladSheet, findOwnerName, parseBankSalad, planBankSaladImport } from './banksalad.js';
 import {
     collection, doc, writeBatch, serverTimestamp
@@ -39,9 +39,9 @@ function downloadBlob(blob, filename) {
     URL.revokeObjectURL(url);
 }
 
-function exportFilename(ext) {
-    const name = state.currentPlanner?.name || 'ledger';
-    return `가계부_${name}_${new Date().toISOString().slice(0, 10)}.${ext}`;
+// Named after the logs actually exported, not the whole planner
+function exportFilename(rows, ext) {
+    return dataFilename(state.currentPlanner?.name || '가계부', rows.map(r => r.date), ext);
 }
 
 // ── CSV ──
@@ -171,13 +171,13 @@ window.exportLedger = async (format) => {
     try {
         if (format === 'csv') {
             downloadBlob(new Blob([toCsv(rows)], { type: 'text/csv;charset=utf-8' }),
-                exportFilename('csv'));
+                exportFilename(rows, 'csv'));
         } else if (format === 'xlsx') {
             const XLSX = await loadXlsx();
             const ws = XLSX.utils.json_to_sheet(rows, { header: COLUMNS });
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, '가계부');
-            XLSX.writeFile(wb, exportFilename('xlsx'));
+            XLSX.writeFile(wb, exportFilename(rows, 'xlsx'));
         }
         showToast(`${rows.length}건을 내보냈습니다!`);
     } catch (e) {
