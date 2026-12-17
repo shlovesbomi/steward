@@ -231,6 +231,8 @@ body {
 }
 .fab:hover { transform: scale(1.1); box-shadow: 0 6px 24px rgba(124,106,247,0.6); }
 
+.fab-label { display: none; } /* shown by desktop.css */
+
 /* TABS */
 .tabs {
   display: flex;

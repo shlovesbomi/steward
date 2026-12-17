@@ -1,0 +1,152 @@
+/* ── DESKTOP LAYOUT ──
+   Loaded on top of style.css only at 1024px and wider (see the media
+   attribute in index.html). style.css stays the mobile layout; anything that
+   should look different on a PC goes here. */
+
+/* ── SHELL: sidebar + content ── */
+#screen-app {
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr);
+}
+.topbar, .planner-strip, .tabs {
+  grid-column: 1;
+  border-bottom: none;
+  border-right: 1px solid var(--border);
+}
+.panels { grid-column: 2; grid-row: 1 / -1; }
+
+.topbar {
+  grid-row: 1;
+  height: auto; padding: 20px 16px 16px;
+  flex-direction: column; align-items: stretch; gap: 16px;
+}
+.topbar-left { gap: 4px; }
+.topbar-profile { order: -1; flex: 1; min-width: 0; }
+.topbar-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fab {
+  width: 100%; height: 44px; border-radius: 10px;
+  font-size: 18px; gap: 6px;
+  box-shadow: none;
+}
+.fab:hover { transform: none; box-shadow: none; background: var(--accent2); }
+.fab-label {
+  display: inline; font-size: 14px; font-weight: 700;
+  font-family: 'Noto Sans KR', sans-serif;
+}
+
+.planner-strip { grid-row: 2; flex-wrap: wrap; padding: 0 16px 16px; }
+.planner-select { flex: 1 0 100%; min-width: 0; }
+.planner-strip .new-planner-btn:first-of-type { flex: 1; }
+
+.tabs {
+  grid-row: 3;
+  flex-direction: column; gap: 4px;
+  padding: 8px 16px 40px;
+  overflow-y: auto;
+}
+.tab-btn {
+  flex: none; padding: 12px 14px;
+  font-size: 14px; text-align: left;
+  border-bottom: none; border-radius: 8px;
+}
+.tab-btn:hover { background: var(--surface2); color: var(--text); }
+.tab-btn.active { background: var(--surface2); color: var(--accent2); font-weight: 700; }
+
+/* Top right belongs to the content now */
+.app-version { top: auto; right: auto; bottom: 12px; left: 16px; }
+
+/* ── PANELS ── */
+.panel { max-width: 1240px; padding: 28px 32px 48px; }
+
+/* 가계부 · 예산: list on the left, controls and totals on the right */
+#panel-ledger.active, #panel-budget.active {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 28px; align-items: start;
+}
+.panel-side {
+  grid-column: 2; grid-row: 1;
+  position: sticky; top: 28px;
+  max-height: calc(100vh - 56px); overflow-y: auto;
+  scrollbar-width: thin; scrollbar-color: var(--border) transparent;
+}
+.panel-main { grid-column: 1; grid-row: 1; min-width: 0; }
+
+/* No swiping with a mouse: wrap the months instead of scrolling sideways */
+.month-chips-row {
+  flex-wrap: wrap; overflow-x: hidden;
+  max-height: 102px; overflow-y: auto;
+  scrollbar-width: thin; scrollbar-color: var(--border) transparent;
+}
+
+/* ── LEDGER ── */
+.filter-sel { width: 100%; }
+.summary-strip { grid-template-columns: 1fr; gap: 8px; margin-bottom: 0; }
+.strip-card {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 12px 16px;
+}
+.strip-label { font-size: 12px; margin-bottom: 0; }
+.strip-amount { font-size: 17px; }
+
+/* One line per record: category | memo | tags | amount */
+.panel-main .tx-item { padding: 10px 16px; gap: 12px; }
+.panel-main .tx-info { display: flex; align-items: center; gap: 16px; }
+.panel-main .tx-cat { flex: 0 0 150px; }
+.panel-main .tx-desc-text { flex: 1; min-width: 0; font-size: 13px; }
+.panel-main .tx-tags { margin-top: 0; max-width: 40%; justify-content: flex-end; }
+.tx-edit, .tx-del { color: var(--muted); }
+
+/* ── BUDGET ── */
+.budget-grid, .cat-grid, .compare-block-grid {
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+}
+.budget-input { width: 150px; }
+.budget-input.sub-input { width: 110px; }
+.budget-chart-legend { max-height: none; }
+
+/* ── DASHBOARD: two columns of charts ── */
+#panel-dashboard.active {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 28px; align-items: start;
+}
+#panel-dashboard > .dash-grid, #dash-month-nav { grid-column: 1 / -1; }
+.dash-card { padding: 20px; }
+.dash-label { font-size: 12px; }
+.dash-amount { font-size: 22px; }
+
+/* ── MODALS: centred dialog instead of a bottom sheet ── */
+.modal-overlay { align-items: center; padding: 24px; }
+.modal-box {
+  border-radius: 16px; padding: 24px;
+  max-height: 85vh; overflow-y: auto;
+  animation: fadeUp 0.2s ease;
+}
+.settings-modal-box, .cat-tx-modal-box { max-width: 600px; }
+.export-tx-list { max-height: 280px; }
+
+/* ── PROFILE SELECT ── */
+.profile-content { max-width: 760px; padding: 32px 24px; }
+#profile-list {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px; margin-bottom: 28px;
+}
+.no-profile { grid-column: 1 / -1; }
+
+/* ── SMALL LAPTOPS: give the list more of the width ── */
+.budget-save-btn, .sub-save-btn, .sub-delete-btn { white-space: nowrap; }
+@media (max-width: 1279px) {
+  #screen-app { grid-template-columns: 216px minmax(0, 1fr); }
+  .panel { padding: 24px 20px 40px; }
+  #panel-ledger.active, #panel-budget.active {
+    grid-template-columns: minmax(0, 1fr) 264px; gap: 20px;
+  }
+  #panel-dashboard.active { column-gap: 20px; }
+  .panel-main .tx-cat { flex-basis: 100px; }
+  .budget-input { width: 120px; }
+  .budget-input.sub-input { width: 90px; }
+  .sub-budget-row { flex-wrap: wrap; gap: 8px; }
+  .sub-budget-row .budget-input-wrap { margin-left: auto; }
+}

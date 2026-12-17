@@ -5,6 +5,7 @@
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
       <title>셩이와 봄이의 청지기 일지</title>
       <link rel="stylesheet" href="css/style.css">
+      <link rel="stylesheet" href="css/desktop.css" media="(min-width: 1024px)">
       <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
 
       <script>
@@ -87,7 +88,7 @@
                     <div class="topbar-name" id="current-profile-name"></div>
                 </div>
             </div>
-            <button class="fab" onclick="openAddModal()">＋</button>
+            <button class="fab" onclick="openAddModal()" aria-label="내역 추가">＋<span class="fab-label">내역 추가</span></button>
         </div>
         <div class="tabs">
             <button class="tab-btn active" data-tab="ledger"    onclick="switchTab('ledger')">📒 가계부</button>
@@ -105,39 +106,43 @@
         <div class="panels">
             <!-- LEDGER -->
             <div class="panel active" id="panel-ledger">
-                <div id="month-nav"></div>
-                <div class="ledger-controls">
-                    <select class="filter-sel" id="filter-type" onchange="renderLedger()">
-                        <option value="all">전체</option>
-                        <option value="income">수입만</option>
-                        <option value="expense">지출만</option>
-                    </select>
+                <div class="panel-side">
+                    <div id="month-nav"></div>
+                    <div class="ledger-controls">
+                        <select class="filter-sel" id="filter-type" onchange="renderLedger()">
+                            <option value="all">전체</option>
+                            <option value="income">수입만</option>
+                            <option value="expense">지출만</option>
+                        </select>
+                    </div>
+                    <div id="tag-filter-row" class="tag-filter-row"></div>
+                    <div class="summary-strip">
+                        <div class="strip-card income-card"><div class="strip-label">수입</div><div class="strip-amount" id="ledger-income">0</div></div>
+                        <div class="strip-card expense-card"><div class="strip-label">지출</div><div class="strip-amount" id="ledger-expense">0</div></div>
+                        <div class="strip-card balance-card"><div class="strip-label">잔액</div><div class="strip-amount" id="ledger-balance">0</div></div>
+                    </div>
                 </div>
-                <div id="tag-filter-row" class="tag-filter-row"></div>
-                <div class="summary-strip">
-                    <div class="strip-card income-card"><div class="strip-label">수입</div><div class="strip-amount" id="ledger-income">0</div></div>
-                    <div class="strip-card expense-card"><div class="strip-label">지출</div><div class="strip-amount" id="ledger-expense">0</div></div>
-                    <div class="strip-card balance-card"><div class="strip-label">잔액</div><div class="strip-amount" id="ledger-balance">0</div></div>
-                </div>
-                <div id="tx-list"></div>
+                <div class="panel-main" id="tx-list"></div>
             </div>
 
             <!-- BUDGET -->
             <div class="panel" id="panel-budget">
-                <div id="budget-month-nav"></div>
-                <div class="budget-controls">
-                    <div class="view-toggle">
-                        <button class="view-btn active" id="btn-budget-row-view" onclick="setBudgetView('row')" title="목록 보기">
-                            <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><rect x="0" y="2" width="16" height="3" rx="1"/><rect x="0" y="7" width="16" height="3" rx="1"/><rect x="0" y="12" width="16" height="3" rx="1"/></svg>
-                        </button>
-                        <button class="view-btn" id="btn-budget-block-view" onclick="setBudgetView('block')" title="카드 보기">
-                            <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><rect x="0" y="0" width="7" height="7" rx="1"/><rect x="9" y="0" width="7" height="7" rx="1"/><rect x="0" y="9" width="7" height="7" rx="1"/><rect x="9" y="9" width="7" height="7" rx="1"/></svg>
-                        </button>
+                <div class="panel-side">
+                    <div id="budget-month-nav"></div>
+                    <div class="budget-controls">
+                        <div class="view-toggle">
+                            <button class="view-btn active" id="btn-budget-row-view" onclick="setBudgetView('row')" title="목록 보기">
+                                <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><rect x="0" y="2" width="16" height="3" rx="1"/><rect x="0" y="7" width="16" height="3" rx="1"/><rect x="0" y="12" width="16" height="3" rx="1"/></svg>
+                            </button>
+                            <button class="view-btn" id="btn-budget-block-view" onclick="setBudgetView('block')" title="카드 보기">
+                                <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><rect x="0" y="0" width="7" height="7" rx="1"/><rect x="9" y="0" width="7" height="7" rx="1"/><rect x="0" y="9" width="7" height="7" rx="1"/><rect x="9" y="9" width="7" height="7" rx="1"/></svg>
+                            </button>
+                        </div>
                     </div>
+                    <div id="budget-chart"></div>
+                    <div id="recurring-check"></div>
                 </div>
-                <div id="budget-chart"></div>
-                <div id="recurring-check"></div>
-                <div id="budget-list"></div>
+                <div class="panel-main" id="budget-list"></div>
             </div>
 
             <!-- DASHBOARD -->
