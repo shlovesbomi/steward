@@ -133,6 +133,7 @@ window.restoreProfile = async (input) => {
     const txDocs = backup.transactions.map(({ id, data }) => {
         const d = { ...fromJson(data), profileId: pid };
         if (d.plannerId) d.plannerId = mapPlanner(d.plannerId);
+        if (d.importPlannerId) d.importPlannerId = mapPlanner(d.importPlannerId);
         return { id: sameProfile ? id : newId('transactions'), data: d };
     });
 

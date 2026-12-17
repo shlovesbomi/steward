@@ -3,7 +3,7 @@ import { state } from './state.js';
 import { parseAmount, showToast } from './utils.js';
 import { subCategoriesOf } from './constants.js';
 import {
-    collection, addDoc, deleteDoc, updateDoc, doc, serverTimestamp
+    collection, addDoc, deleteDoc, updateDoc, deleteField, doc, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 export function updateSubCategoryOptions() {
@@ -95,6 +95,13 @@ export async function deleteTx(id) {
     }
 }
 
+// The planner picked in the edit modal, when it is not the current one
+function plannerToMoveTo() {
+    const picked = document.getElementById('tx-planner')?.value;
+    if (!picked || !state.currentPlanner || picked === state.currentPlanner.id) return null;
+    return state.planners.find(p => p.id === picked) || null;
+}
+
 export async function updateTransaction(id) {
     const amountEl = document.getElementById('tx-amount');
     const descEl   = document.getElementById('tx-desc');
@@ -116,10 +123,20 @@ export async function updateTransaction(id) {
     if (!date)              { showToast('날짜를 선택해주세요', 'warn'); return; }
 
     try {
-        const txData = { type, amount, category: cat, description: desc, date, tags };
-        if (type === 'expense' && subCat) txData.subCategory = subCat;
+        const txData = {
+            type, amount, category: cat, description: desc, date, tags,
+            subCategory: type === 'expense' && subCat ? subCat : deleteField()
+        };
+        const target = plannerToMoveTo();
+        if (target) {
+            txData.plannerId = target.id;
+            // Keep which planner's import it came from, so importing there again
+            // recognises it (see dataio.js). Newer imports already carry this.
+            const tx = state.transactions.find(t => t.id === id);
+            if (tx?.importSource && !tx.importPlannerId) txData.importPlannerId = state.currentPlanner.id;
+        }
         await updateDoc(doc(db, 'transactions', id), txData);
-        showToast('수정되었습니다 ✓');
+        showToast(target ? `'${target.name}' 플래너로 옮겼습니다 ✓` : '수정되었습니다 ✓');
         if (window.closeModal) window.closeModal('add-modal');
     } catch (error) {
         console.error('내역 수정 에러:', error);

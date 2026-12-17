@@ -238,37 +238,58 @@ export function recordToTx(r) {
         importTime:   r.time
     };
     if (type === 'expense' && sub && sub !== '미분류') tx.subCategory = sub;
+    // BankSalad's own 분류, to tell a later change there from an edit made here
+    tx.importCategory    = tx.category;
+    tx.importSubCategory = tx.subCategory || '';
     return tx;
 }
 
 // ── Syncing with what is already saved ──
 //
-// existing: the planner's current logs ({ id, ...data }).
+// existing: the planner's current logs ({ id, ...data }), plus logs imported
+// into it that were moved to another planner since.
+// isOwned: whether a log came from this planner's own imports. The rest
+// (entered by hand, or moved in from another planner) is never deleted here.
 // Within the export's date range, logs from an earlier BankSalad import are
 // kept when the new export still has them, deleted when it no longer does
 // (cancelled or merged since), and new rows are added. Rows matching a log
 // entered by hand (same date, type and amount) are left out.
-export function planBankSaladImport(records, existing, ownerName = '') {
+//
+// A 분류 changed in BankSalad is followed (recategorized) unless it was edited
+// here. Logs imported before the original 분류 was saved can't tell the two
+// apart, so those are returned separately (unclear) for the user to decide.
+export function planBankSaladImport(records, existing, ownerName = '', isOwned = t => t.importSource === SOURCE) {
     const { kept, stats, orphanCancels } = cleanBankSalad(records, ownerName);
     const dates = records.map(r => r.date).sort();
     const from = dates[0], to = dates[dates.length - 1];
 
-    const imported = existing.filter(t => t.importSource === SOURCE);
+    const imported = existing.filter(isOwned);
     const byKey    = new Map(imported.map(t => [t.importKey, t]));
     const finalTx  = kept.map(recordToTx);
     const finalKeys = new Set(finalTx.map(t => t.importKey));
 
-    // Logs entered by hand, one match each
+    // Logs not from this planner's imports, one match each
     const manual = new Map();
-    existing.filter(t => t.importSource !== SOURCE).forEach(t => {
+    existing.filter(t => !isOwned(t)).forEach(t => {
         const k = `${t.date}|${t.type}|${t.amount}`;
         manual.set(k, (manual.get(k) || 0) + 1);
     });
 
-    const toAdd = [];
+    const toAdd = [], recategorized = [], unclear = [];
     let unchanged = 0, manualDup = 0;
     finalTx.forEach(t => {
-        if (byKey.has(t.importKey)) { unchanged++; return; }
+        const saved = byKey.get(t.importKey);
+        if (saved) {
+            const is = (cat, sub) => cat === t.category && (sub || '') === t.importSubCategory;
+            const change = { id: saved.id, from: saved, to: t };
+            if (is(saved.category, saved.subCategory)) unchanged++;
+            else if (saved.importCategory === undefined) unclear.push(change);
+            else if (!is(saved.importCategory, saved.importSubCategory)
+                && saved.category === saved.importCategory
+                && (saved.subCategory || '') === (saved.importSubCategory || '')) recategorized.push(change);
+            else unchanged++;
+            return;
+        }
         const mk = `${t.date}|${t.type}|${t.amount}`;
         if (manual.get(mk) > 0) { manual.set(mk, manual.get(mk) - 1); manualDup++; return; }
         toAdd.push(t);
@@ -291,5 +312,5 @@ export function planBankSaladImport(records, existing, ownerName = '') {
         if (hit) { removeIds.add(hit.id); toRemove.push(hit); stats.orphanCancels--; stats.cancelled++; }
     });
 
-    return { from, to, toAdd, toRemove, unchanged, manualDup, stats };
+    return { from, to, toAdd, toRemove, recategorized, unclear, unchanged, manualDup, stats };
 }

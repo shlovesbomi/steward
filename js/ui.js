@@ -1,6 +1,6 @@
 import { incomeCategories, expenseCategories } from './constants.js';
 import { getAllTags } from './tags.js';
-import { filters } from './state.js';
+import { state, filters } from './state.js';
 import { todayDate } from './utils.js';
 
 let modalTags = [];
@@ -47,6 +47,16 @@ export function showScreen(name) {
     });
 }
 
+// Editing a log can move it to another planner; a new log always goes to the current one
+function showPlannerSelect(visible) {
+    const row    = document.getElementById('tx-planner-row');
+    const select = document.getElementById('tx-planner');
+    if (!row || !select) return;
+    select.replaceChildren(...state.planners.map(p => new Option(p.name, p.id)));
+    select.value = state.currentPlanner?.id || '';
+    row.style.display = visible && state.planners.length > 1 ? '' : 'none';
+}
+
 window.openAddModal = () => {
     document.querySelector('#add-modal .modal-title').textContent = '내역 추가';
     const submitBtn = document.querySelector('#add-modal .btn-submit');
@@ -57,6 +67,7 @@ window.openAddModal = () => {
     document.getElementById('tx-amount').value = '';
     document.getElementById('tx-desc').value   = '';
     document.getElementById('tx-date').value   = todayDate();
+    showPlannerSelect(false);
     // Pre-select the tags currently active in the ledger filter
     modalTags = [...filters.ledger.tags];
     window.renderModalTagSelect();
@@ -86,6 +97,7 @@ window.openEditModal = (tx) => {
     document.getElementById('tx-amount').value = tx.amount.toLocaleString();
     document.getElementById('tx-desc').value   = tx.description || '';
     document.getElementById('tx-date').value   = tx.date;
+    showPlannerSelect(true);
     modalTags = [...(tx.tags || [])];
     window.renderModalTagSelect();
 };

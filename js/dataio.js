@@ -1,9 +1,9 @@
 import { db } from './firebase.js';
 import { state, txInPlanner } from './state.js';
 import { showToast, dataFilename } from './utils.js';
-import { isBankSaladSheet, findOwnerName, parseBankSalad, planBankSaladImport } from './banksalad.js';
+import { isBankSaladSheet, findOwnerName, parseBankSalad, planBankSaladImport, SOURCE } from './banksalad.js';
 import {
-    collection, doc, writeBatch, serverTimestamp
+    collection, doc, getDocs, query, where, writeBatch, deleteField, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const COLUMNS = ['date', 'type', 'category', 'subCategory', 'amount', 'description', 'tags'];
@@ -215,14 +215,30 @@ window.downloadImportSample = async (format) => {
 
 // ── Import: BankSalad export ──
 
-// Writes adds and deletes in Firestore batches (max 500 writes each)
-async function commitChanges(adds, removeIds, planner) {
+// Logs an import into this planner has to know about: what it holds now, and
+// what was imported into it and moved to another planner since. Read from the
+// whole profile, as only the current planner's logs are loaded.
+async function logsForImport(planner) {
+    const snap = await getDocs(query(collection(db, 'transactions'), where('profileId', '==', planner.profileId)));
+    const isOwned = t => t.importSource === SOURCE
+        && (t.importPlannerId ? t.importPlannerId === planner.id : txInPlanner(t, planner));
+    const existing = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+        .filter(t => isOwned(t) || txInPlanner(t, planner));
+    return { existing, isOwned };
+}
+
+const catLabel = t => (t.subCategory ? `${t.category} > ${t.subCategory}` : t.category);
+
+// Writes adds, updates and deletes in Firestore batches (max 500 writes each)
+async function commitChanges(adds, updates, removeIds, planner) {
     const ops = [
         ...removeIds.map(id => b => b.delete(doc(db, 'transactions', id))),
+        ...updates.map(u => b => b.update(doc(db, 'transactions', u.id), u.data)),
         ...adds.map(tx => b => b.set(doc(collection(db, 'transactions')), {
             ...tx,
-            profileId: state.currentProfile.id,
+            profileId: planner.profileId,
             plannerId: planner.id,
+            importPlannerId: planner.id,
             createdAt: serverTimestamp()
         }))
     ];
@@ -238,10 +254,11 @@ async function importBankSalad(aoa, ownerName) {
     if (!records.length) { showToast('가져올 수 있는 기록이 없습니다', 'warn'); return; }
 
     const planner = state.currentPlanner;
-    const plan = planBankSaladImport(records, plannerTx(), ownerName);
-    const { toAdd, toRemove, unchanged, manualDup, stats } = plan;
+    const { existing, isOwned } = await logsForImport(planner);
+    const plan = planBankSaladImport(records, existing, ownerName, isOwned);
+    const { toAdd, toRemove, recategorized, unclear, unchanged, manualDup, stats } = plan;
 
-    if (!toAdd.length && !toRemove.length) {
+    if (!toAdd.length && !toRemove.length && !recategorized.length && !unclear.length) {
         showToast(`새로 바뀐 내역이 없습니다 (${plan.from} ~ ${plan.to})`, 'warn');
         return;
     }
@@ -251,7 +268,13 @@ async function importBankSalad(aoa, ownerName) {
         '',
         `• 새로 추가: ${toAdd.length}건`
     ];
-    if (toRemove.length) lines.push(`• 삭제: ${toRemove.length}건 (이전에 가져온 뒤 취소·변경된 내역)`);
+    if (toRemove.length) {
+        const elsewhere = toRemove.filter(t => !txInPlanner(t, planner)).length;
+        lines.push(`• 삭제: ${toRemove.length}건 (이전에 가져온 뒤 취소·변경된 내역`
+            + (elsewhere ? `, 다른 플래너로 옮긴 ${elsewhere}건 포함)` : ')'));
+    }
+    if (recategorized.length) lines.push(`• 분류 변경: ${recategorized.length}건 (뱅크샐러드에서 바뀐 분류)`);
+    if (unclear.length)  lines.push(`• 분류가 서로 다름: ${unclear.length}건 (다음 창에서 선택)`);
     if (unchanged)       lines.push(`• 이미 있음: ${unchanged}건 (건너뜀)`);
     if (manualDup)       lines.push(`• 직접 입력한 기록과 겹침: ${manualDup}건 (건너뜀)`);
     const skipped = [];
@@ -264,11 +287,31 @@ async function importBankSalad(aoa, ownerName) {
     if (skipped.length) lines.push('', `제외: ${skipped.join(', ')}`);
     if (!confirm(lines.join('\n'))) return;
 
-    await commitChanges(toAdd, toRemove.map(t => t.id), planner);
+    // Either way BankSalad's 분류 is saved with the log, so this is asked only once
+    const useBankSalad = unclear.length > 0 && confirm([
+        `분류가 뱅크샐러드와 다른 내역이 ${unclear.length}건 있습니다.`,
+        '',
+        ...unclear.slice(0, 5).map(({ from, to }) =>
+            `• ${to.date} ${to.description || ''} ${to.amount.toLocaleString()}원: ${catLabel(from)} → ${catLabel(to)}`),
+        ...(unclear.length > 5 ? [`… 외 ${unclear.length - 5}건`] : []),
+        '',
+        '확인: 뱅크샐러드 분류로 바꾸기',
+        '취소: 지금 분류 유지하기 (나머지는 그대로 반영)'
+    ].join('\n'));
+
+    const original = to => ({ importCategory: to.importCategory, importSubCategory: to.importSubCategory });
+    const follow   = to => ({ category: to.category, subCategory: to.subCategory || deleteField(), ...original(to) });
+    const updates = [
+        ...recategorized.map(({ id, to }) => ({ id, data: follow(to) })),
+        ...unclear.map(({ id, to }) => ({ id, data: useBankSalad ? follow(to) : original(to) }))
+    ];
+    await commitChanges(toAdd, updates, toRemove.map(t => t.id), planner);
+    const recatCount = recategorized.length + (useBankSalad ? unclear.length : 0);
 
     if (window.closeModal) window.closeModal('settings-modal');
     showToast(`뱅크샐러드 반영 완료! 추가 ${toAdd.length}건`
-        + (toRemove.length ? `, 삭제 ${toRemove.length}건` : ''));
+        + (toRemove.length ? `, 삭제 ${toRemove.length}건` : '')
+        + (recatCount ? `, 분류 변경 ${recatCount}건` : ''));
 }
 
 // ── Import ──
