@@ -12,7 +12,7 @@ export function buildDonutSlices(items) {
     let cumOffset = 0;
     return items.map(c => {
         const dash       = (c.amount / total) * DONUT_CIRCUMFERENCE;
-        const dashOffset = DONUT_CIRCUMFERENCE / 4 - cumOffset;
+        const dashOffset = -cumOffset;
         cumOffset       += dash;
         return { ...c, dash, dashOffset };
     });
@@ -24,6 +24,7 @@ export function buildDonutSVGCircles(slices) {
         <circle cx="${DONUT_CX}" cy="${DONUT_CY}" r="${DONUT_R}" fill="none"
             stroke="${s.color}" stroke-width="30"
             stroke-dasharray="${s.dash.toFixed(2)} ${C.toFixed(2)}"
-            stroke-dashoffset="${s.dashOffset.toFixed(2)}" />`
+            stroke-dashoffset="${s.dashOffset.toFixed(2)}"
+            transform="rotate(-90 ${DONUT_CX} ${DONUT_CY})" />`
     ).join('');
 }
