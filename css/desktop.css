@@ -36,8 +36,8 @@
 }
 
 .planner-strip { grid-row: 2; flex-wrap: wrap; padding: 0 16px 16px; }
-.planner-select { flex: 1 0 100%; min-width: 0; }
-.planner-strip .new-planner-btn:first-of-type { flex: 1; }
+.planner-select { flex: 1 1 0; min-width: 0; }
+.new-planner-add { flex: 1 0 100%; }
 
 .tabs {
   grid-row: 3;
@@ -102,9 +102,19 @@
 .budget-grid, .cat-grid, .compare-block-grid {
   grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
 }
-.budget-input { width: 150px; }
-.budget-input.sub-input { width: 110px; }
 .budget-chart-legend { max-height: none; }
+
+/* Both budget views are read and edited from a distance: 1.5x everything.
+   Widths inside the list are therefore in zoomed pixels. */
+#budget-list { zoom: 1.5; }
+#budget-chart, #recurring-check { zoom: 1.2; }
+#panel-budget.active { grid-template-columns: minmax(0, 1fr) 340px; }
+#budget-list .budget-grid { grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); }
+#budget-list .budget-input { width: 120px; }
+#budget-list .budget-input.sub-input { width: 90px; }
+#budget-list .budget-cat { white-space: nowrap; }
+.sub-budget-row { flex-wrap: wrap; gap: 8px; }
+.sub-budget-row .budget-input-wrap { margin-left: auto; }
 
 /* ── DASHBOARD: two columns of charts ── */
 #panel-dashboard.active {
@@ -145,8 +155,8 @@
   }
   #panel-dashboard.active { column-gap: 20px; }
   .panel-main .tx-cat { flex-basis: 100px; }
-  .budget-input { width: 120px; }
-  .budget-input.sub-input { width: 90px; }
-  .sub-budget-row { flex-wrap: wrap; gap: 8px; }
-  .sub-budget-row .budget-input-wrap { margin-left: auto; }
+  #budget-list { zoom: 1.25; }
+  #budget-chart, #recurring-check { zoom: 1; }
+  #budget-list .budget-input { width: 100px; }
+  #budget-list .budget-input.sub-input { width: 80px; }
 }

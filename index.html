@@ -99,8 +99,8 @@
         <!-- Planner selector — shared context for all three tabs -->
         <div class="planner-strip" id="planner-strip" style="display:none">
             <select class="planner-select" id="planner-select" onchange="switchPlanner(this.value)"></select>
-            <button class="new-planner-btn" onclick="openNewPlannerModal()">＋ 새 플래너</button>
-            <button class="new-planner-btn" onclick="openManagePlannerModal()" title="플래너 관리">⚙️</button>
+            <button class="new-planner-btn" onclick="openManagePlannerModal()" title="플래너 이름 변경 · 삭제" aria-label="플래너 이름 변경 · 삭제">✏️</button>
+            <button class="new-planner-btn new-planner-add" onclick="openNewPlannerModal()">＋ 새 플래너</button>
         </div>
 
         <div class="panels">
