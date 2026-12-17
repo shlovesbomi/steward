@@ -114,6 +114,7 @@
                             <option value="income">수입만</option>
                             <option value="expense">지출만</option>
                         </select>
+                        <button class="data-mini-btn" onclick="openBulkMoveModal()">여러 건 옮기기</button>
                     </div>
                     <div id="tag-filter-row" class="tag-filter-row"></div>
                     <div class="summary-strip">
@@ -333,6 +334,43 @@
                 <div class="modal-tag-select" id="modal-tag-select"></div>
             </div>
             <button class="btn-submit" onclick="addTransaction()">기록하기</button>
+        </div>
+    </div>
+
+    <!-- ── BULK MOVE MODAL (see bulkmove.js) ── -->
+    <div class="modal-overlay" id="bulk-move-modal" onclick="if(event.target===this)closeModal('bulk-move-modal')">
+        <div class="modal-box bulk-move-box">
+            <div class="modal-header">
+                <div class="modal-title">여러 건 옮기기</div>
+                <button class="modal-close" onclick="closeModal('bulk-move-modal')" aria-label="닫기">✕</button>
+            </div>
+            <input class="form-input" id="bulk-search" type="search" oninput="filterBulkMove()"
+                   placeholder="내용, 카테고리, 태그, 금액 검색" aria-label="검색">
+            <div class="bulk-filter-row">
+                <select class="filter-sel" id="bulk-type" onchange="filterBulkMove()" aria-label="유형">
+                    <option value="">수입+지출</option>
+                    <option value="expense">지출만</option>
+                    <option value="income">수입만</option>
+                </select>
+                <select class="filter-sel" id="bulk-cat" onchange="filterBulkMove()" aria-label="카테고리"></select>
+                <select class="filter-sel" id="bulk-method" onchange="filterBulkMove()" aria-label="결제수단"></select>
+            </div>
+            <div class="export-range-row">
+                <input class="form-input" type="date" id="bulk-from" onchange="filterBulkMove()" aria-label="시작일">
+                <span class="export-range-sep">~</span>
+                <input class="form-input" type="date" id="bulk-to" onchange="filterBulkMove()" aria-label="종료일">
+            </div>
+            <div class="export-select-row">
+                <button class="data-mini-btn" id="bulk-all-btn" onclick="bulkSelectShown()"></button>
+                <button class="data-mini-btn" onclick="bulkDeselectAll()">선택 해제</button>
+            </div>
+            <div class="export-tx-list" id="bulk-list"></div>
+            <div class="bulk-count" id="bulk-count" aria-live="polite"></div>
+            <div class="bulk-target-row">
+                <label class="form-label" for="bulk-target">옮길 플래너</label>
+                <select class="form-input" id="bulk-target"></select>
+            </div>
+            <button class="btn-submit" id="bulk-submit" onclick="moveBulkTx()"></button>
         </div>
     </div>
 

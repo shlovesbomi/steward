@@ -7,6 +7,7 @@ import './friends.js';
 import './auth.js';
 import './profile.js';
 import './record.js';
+import './bulkmove.js';
 import './tags.js';
 import './dataio.js';
 import './backup.js';

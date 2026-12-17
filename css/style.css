@@ -353,6 +353,16 @@ body {
   color: var(--muted); overflow: hidden;
   text-overflow: ellipsis; white-space: nowrap;
 }
+/* ── BULK MOVE ── */
+.bulk-move-box { display: flex; flex-direction: column; max-height: 90vh; }
+.bulk-move-box > * { flex-shrink: 0; }
+.bulk-move-box .export-tx-list { flex: 1 1 260px; min-height: 120px; max-height: none; }
+.bulk-filter-row { display: flex; gap: 6px; margin: 8px 0; }
+.bulk-filter-row .filter-sel { flex: 1 1 0; width: auto; min-width: 0; }
+.bulk-count { color: var(--muted); font-size: 12px; margin: 8px 0; }
+.bulk-target-row { display: flex; gap: 10px; align-items: center; }
+.bulk-target-row .form-label { margin: 0; flex-shrink: 0; }
+.bulk-move-box .btn-submit:disabled, .bulk-move-box .data-mini-btn:disabled { opacity: 0.45; cursor: default; }
 .data-format-btn {
   flex: 1; background: var(--surface2); border: 1.5px solid var(--border);
   color: var(--text); border-radius: 8px; padding: 12px 0;

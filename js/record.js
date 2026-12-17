@@ -95,6 +95,15 @@ export async function deleteTx(id) {
     }
 }
 
+// What to write on a log to move it between planners
+export function moveFields(tx, from, target) {
+    const data = { plannerId: target.id };
+    // Keep which planner's import it came from, so importing there again
+    // recognises it (see dataio.js). Newer imports already carry this.
+    if (tx?.importSource && !tx.importPlannerId) data.importPlannerId = from.id;
+    return data;
+}
+
 // The planner picked in the edit modal, when it is not the current one
 function plannerToMoveTo() {
     const picked = document.getElementById('tx-planner')?.value;
@@ -129,11 +138,8 @@ export async function updateTransaction(id) {
         };
         const target = plannerToMoveTo();
         if (target) {
-            txData.plannerId = target.id;
-            // Keep which planner's import it came from, so importing there again
-            // recognises it (see dataio.js). Newer imports already carry this.
             const tx = state.transactions.find(t => t.id === id);
-            if (tx?.importSource && !tx.importPlannerId) txData.importPlannerId = state.currentPlanner.id;
+            Object.assign(txData, moveFields(tx, state.currentPlanner, target));
         }
         await updateDoc(doc(db, 'transactions', id), txData);
         showToast(target ? `'${target.name}' 플래너로 옮겼습니다 ✓` : '수정되었습니다 ✓');

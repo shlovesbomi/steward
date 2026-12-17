@@ -134,7 +134,7 @@
   max-height: 85vh; overflow-y: auto;
   animation: fadeUp 0.2s ease;
 }
-.settings-modal-box, .cat-tx-modal-box { max-width: 600px; }
+.settings-modal-box, .cat-tx-modal-box, .bulk-move-box { max-width: 600px; }
 .export-tx-list { max-height: 280px; }
 
 /* ── PROFILE SELECT ── */
