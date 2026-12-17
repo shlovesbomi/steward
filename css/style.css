@@ -368,6 +368,8 @@ body {
   transition: all 0.15s;
 }
 .data-format-btn:hover { border-color: var(--accent); color: var(--accent2); }
+.data-format-btn.data-danger-btn { color: var(--expense); }
+.data-format-btn.data-danger-btn:hover { border-color: var(--expense); color: var(--expense); }
 .filter-sel {
   background: var(--surface); border: 1.5px solid var(--border);
   border-radius: 8px; padding: 8px 10px; color: var(--text);

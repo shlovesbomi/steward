@@ -259,7 +259,8 @@ async function importBankSalad(aoa, ownerName) {
     if (stats.duplicates) skipped.push(`이중 기록된 결제 ${stats.duplicates}건`);
     if (stats.cancelled)  skipped.push(`취소된 결제 ${stats.cancelled}쌍`);
     if (stats.orphanCancels) skipped.push(`원거래 없는 취소 ${stats.orphanCancels}건`);
-    if (stats.zero + invalid) skipped.push(`0원·읽을 수 없는 행 ${stats.zero + invalid}건`);
+    if (stats.zero) skipped.push(`0원 ${stats.zero}건`);
+    if (invalid)    skipped.push(`읽을 수 없는 행 ${invalid}건`);
     if (skipped.length) lines.push('', `제외: ${skipped.join(', ')}`);
     if (!confirm(lines.join('\n'))) return;
 

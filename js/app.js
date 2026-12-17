@@ -9,6 +9,7 @@ import './profile.js';
 import './record.js';
 import './tags.js';
 import './dataio.js';
+import './backup.js';
 import './recurring.js';
 import { renderLedger } from './ledger.js';
 import { renderBudget } from './budget.js';
